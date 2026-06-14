@@ -1,0 +1,10 @@
+The Humidor/
+{TheHumidor/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+DerivedData/
+build/
+*.ipa
+.env
+.env.*

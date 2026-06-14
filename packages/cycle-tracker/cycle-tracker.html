@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luna · Cycle Tracker</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #17171f;
+    --surface2: #1e1e28;
+    --surface3: #252532;
+    --border: #2e2e3e;
+    --text: #e8e6f0;
+    --text2: #9896aa;
+    --text3: #5e5c6e;
+    --rose: #e07b99;
+    --rose-dim: #7a3050;
+    --rose-glow: rgba(224,123,153,0.15);
+    --violet: #9b7fe8;
+    --violet-dim: #3d2b6e;
+    --teal: #5ec4b8;
+    --amber: #e8b45a;
+    --amber-dim: #5a3e1a;
+    --green: #6ec97a;
+    --green-dim: #1e4a26;
+    --red: #e07070;
+    --red-dim: #4a1e1e;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── LAYOUT ─────────────────────────────────────────────── */
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+
+  /* ── SIDEBAR ─────────────────────────────────────────────── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    display: flex; flex-direction: column; gap: 4px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .sidebar-logo {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .sidebar-logo h1 { font-size: 17px; font-weight: 600; color: var(--rose); letter-spacing: -0.3px; }
+  .sidebar-logo p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 20px;
+    background: none; border: none;
+    color: var(--text2); font-size: 13.5px;
+    cursor: pointer; text-align: left; width: 100%;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--rose-glow); color: var(--rose); border-left-color: var(--rose); }
+  .nav-btn .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .sidebar-section { padding: 12px 20px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); }
+
+  .sidebar-footer { margin-top: auto; padding: 16px 20px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .io-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text2);
+    font-size: 12px; cursor: pointer; width: 100%;
+    transition: all 0.15s;
+  }
+  .io-btn:hover { background: var(--surface3); color: var(--text); border-color: var(--rose-dim); }
+
+  /* ── MAIN ─────────────────────────────────────────────── */
+  .main { overflow-y: auto; }
+  .view { display: none; padding: 32px; max-width: 900px; }
+  .view.active { display: block; }
+
+  .page-header { margin-bottom: 28px; }
+  .page-header h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.4px; }
+  .page-header p { color: var(--text2); font-size: 13px; margin-top: 4px; }
+
+  /* ── CARDS ─────────────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text3); margin-bottom: 14px; }
+
+  /* ── GRID ─────────────────────────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  /* ── STAT CHIPS ─────────────────────────────────────────── */
+  .stat { background: var(--surface2); border-radius: var(--radius); padding: 16px; }
+  .stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-value { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .stat-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .stat.rose .stat-value { color: var(--rose); }
+  .stat.violet .stat-value { color: var(--violet); }
+  .stat.teal .stat-value { color: var(--teal); }
+  .stat.amber .stat-value { color: var(--amber); }
+
+  /* ── CALENDAR ─────────────────────────────────────────── */
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .cal-header h3 { font-size: 15px; font-weight: 600; }
+  .cal-nav { display: flex; gap: 6px; }
+  .cal-nav button {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); width: 28px; height: 28px;
+    border-radius: var(--radius-sm); cursor: pointer; font-size: 14px;
+    transition: all 0.15s;
+  }
+  .cal-nav button:hover { background: var(--surface3); color: var(--text); }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-day-label { text-align: center; font-size: 11px; color: var(--text3); padding: 6px 0; }
+  .cal-day {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; font-size: 12px; cursor: pointer;
+    position: relative; transition: all 0.15s;
+  }
+  .cal-day:hover { background: var(--surface3); }
+  .cal-day.other-month { color: var(--text3); }
+  .cal-day.today { font-weight: 700; color: var(--text); }
+  .cal-day.today::after {
+    content: ''; position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
+    width: 4px; height: 4px; border-radius: 50%; background: var(--violet);
+  }
+  .cal-day.period { background: var(--rose-dim); color: var(--rose); font-weight: 600; }
+  .cal-day.period:hover { background: #8a3560; }
+  .cal-day.fertile { background: var(--violet-dim); color: var(--violet); }
+  .cal-day.ovulation { background: var(--violet); color: #fff; font-weight: 700; }
+  .cal-day.predicted-period { border: 1px dashed var(--rose-dim); color: var(--text2); }
+  .cal-day.has-log::before {
+    content: ''; position: absolute; top: 4px; right: 4px;
+    width: 4px; height: 4px; border-radius: 50%; background: var(--teal);
+  }
+  .cal-day.selected { outline: 2px solid var(--rose); outline-offset: 1px; }
+
+  /* ── LOG FORM ─────────────────────────────────────────── */
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight: 500; }
+  .form-input {
+    width: 100%; padding: 9px 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: var(--radius-sm);
+    font-size: 13px; outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--rose); }
+  textarea.form-input { resize: vertical; min-height: 80px; font-family: inherit; }
+
+  .toggle-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .toggle-chip {
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text2);
+    font-size: 12px; cursor: pointer; transition: all 0.15s;
+    user-select: none;
+  }
+  .toggle-chip:hover { border-color: var(--rose-dim); color: var(--text); }
+  .toggle-chip.active { background: var(--rose-dim); border-color: var(--rose); color: var(--rose); }
+  .toggle-chip.violet.active { background: var(--violet-dim); border-color: var(--violet); color: var(--violet); }
+  .toggle-chip.teal.active { background: rgba(94,196,184,0.15); border-color: var(--teal); color: var(--teal); }
+
+  .flow-btns { display: flex; gap: 6px; }
+  .flow-btn {
+    flex: 1; padding: 8px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text2); font-size: 12px; cursor: pointer;
+    text-align: center; transition: all 0.15s;
+  }
+  .flow-btn:hover { border-color: var(--rose-dim); }
+  .flow-btn.active { background: var(--rose-dim); border-color: var(--rose); color: var(--rose); font-weight: 600; }
+
+  .mood-btns { display: flex; gap: 6px; }
+  .mood-btn {
+    flex: 1; padding: 8px 4px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text2); font-size: 18px; cursor: pointer;
+    text-align: center; transition: all 0.15s;
+  }
+  .mood-btn.active { background: var(--surface3); border-color: var(--violet); }
+
+  .energy-slider { width: 100%; accent-color: var(--amber); cursor: pointer; }
+
+  .btn {
+    padding: 9px 20px; border-radius: var(--radius-sm);
+    border: none; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--rose); color: #fff; }
+  .btn-primary:hover { background: #d06080; }
+  .btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-dim); }
+  .btn-danger:hover { background: #5a2424; }
+  .btn-ghost { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface3); color: var(--text); }
+
+  .btn-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+
+  /* ── HISTORY LIST ─────────────────────────────────────── */
+  .history-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-date { font-size: 12px; color: var(--text3); white-space: nowrap; min-width: 70px; }
+  .history-dots { display: flex; gap: 4px; margin-top: 2px; flex-wrap: wrap; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    display: inline-block;
+  }
+  .dot.period { background: var(--rose); }
+  .dot.fertile { background: var(--violet); }
+  .dot.ovulation { background: var(--teal); }
+  .history-body { flex: 1; }
+  .history-title { font-size: 13px; font-weight: 500; }
+  .history-meta { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .history-notes { font-size: 12px; color: var(--text3); margin-top: 4px; font-style: italic; }
+
+  /* ── INSIGHT PILLS ─────────────────────────────────────── */
+  .insight { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface2); border-radius: var(--radius-sm); margin-bottom: 8px; }
+  .insight-icon { font-size: 18px; }
+  .insight-text { font-size: 13px; }
+  .insight-text strong { color: var(--rose); }
+
+  /* ── PHASE BANNER ─────────────────────────────────────── */
+  .phase-banner {
+    border-radius: var(--radius); padding: 16px 20px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 16px;
+  }
+  .phase-banner.menstrual { background: linear-gradient(135deg, var(--rose-dim), #3a1a28); border: 1px solid var(--rose-dim); }
+  .phase-banner.follicular { background: linear-gradient(135deg, #1e2a3a, #1a1a2a); border: 1px solid #3a4a6a; }
+  .phase-banner.ovulation { background: linear-gradient(135deg, var(--violet-dim), #1a1a2a); border: 1px solid var(--violet-dim); }
+  .phase-banner.luteal { background: linear-gradient(135deg, var(--amber-dim), #1a1a20); border: 1px solid var(--amber-dim); }
+  .phase-icon { font-size: 32px; }
+  .phase-info h3 { font-size: 15px; font-weight: 600; }
+  .phase-info p { font-size: 12px; color: var(--text2); margin-top: 3px; }
+
+  /* ── TOAST ─────────────────────────────────────────────── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface3); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 18px; border-radius: var(--radius);
+    font-size: 13px; opacity: 0; transition: opacity 0.2s;
+    pointer-events: none; z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ── PARTNER TIPS ───────────────────────────────────────── */
+  .tip-card {
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    border: 1px solid transparent;
+  }
+  .tip-card.menstrual { background: linear-gradient(135deg,#1e0f16,#17171f); border-color: var(--rose-dim); }
+  .tip-card.follicular { background: linear-gradient(135deg,#0d1a20,#17171f); border-color: #2a4a5a; }
+  .tip-card.ovulation  { background: linear-gradient(135deg,#130f22,#17171f); border-color: var(--violet-dim); }
+  .tip-card.luteal     { background: linear-gradient(135deg,#1a1200,#17171f); border-color: var(--amber-dim); }
+
+  .tip-header { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .tip-header .phase-label { font-size:13px; font-weight:700; letter-spacing:-0.2px; }
+  .tip-header .day-badge {
+    margin-left:auto; font-size:11px; padding:2px 10px;
+    border-radius:20px; background:var(--surface3); color:var(--text2);
+  }
+
+  .tip-section { margin-bottom:14px; }
+  .tip-section-title {
+    font-size:10px; text-transform:uppercase; letter-spacing:0.7px;
+    color:var(--text3); margin-bottom:7px; display:flex; align-items:center; gap:6px;
+  }
+  .tip-section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .tip-item {
+    display:flex; gap:10px; align-items:flex-start;
+    padding:8px 10px; border-radius:var(--radius-sm);
+    background:var(--surface2); margin-bottom:5px;
+    font-size:13px; line-height:1.5;
+  }
+  .tip-item .ti { font-size:16px; flex-shrink:0; margin-top:1px; }
+  .tip-item p { color:var(--text); }
+  .tip-item p em { color:var(--text2); font-style:normal; font-size:12px; display:block; margin-top:2px; }
+
+  .avoid-item {
+    display:flex; gap:10px; align-items:flex-start;
+    padding:8px 10px; border-radius:var(--radius-sm);
+    background:rgba(224,112,112,0.07); border:1px solid rgba(224,112,112,0.15);
+    margin-bottom:5px; font-size:13px; line-height:1.5;
+  }
+  .avoid-item .ti { font-size:15px; flex-shrink:0; color:var(--red); }
+  .avoid-item p { color:var(--text2); }
+
+  .today-tip-strip {
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:var(--radius); padding:14px 16px;
+    display:flex; gap:12px; align-items:center;
+    margin-bottom:16px; cursor:pointer;
+    transition:border-color 0.15s;
+  }
+  .today-tip-strip:hover { border-color:var(--rose-dim); }
+  .today-tip-strip .tti { font-size:24px; flex-shrink:0; }
+  .today-tip-strip .ttbody { flex:1; }
+  .today-tip-strip .ttlabel { font-size:10px; text-transform:uppercase; letter-spacing:0.6px; color:var(--text3); }
+  .today-tip-strip .tttext { font-size:13px; color:var(--text); margin-top:2px; line-height:1.45; }
+  .today-tip-strip .ttcta { font-size:11px; color:var(--rose); margin-top:4px; }
+
+  .symptom-context {
+    background:var(--surface2); border-radius:var(--radius-sm);
+    padding:10px 14px; font-size:12px; color:var(--text2);
+    border-left:3px solid var(--rose-dim); margin-bottom:10px;
+  }
+
+  /* ── RESPONSIVE ─────────────────────────────────────────── */
+  @media (max-width: 700px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .view { padding: 20px; }
+    .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr 1fr; }
+  }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .empty-state .e-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty-state p { font-size: 13px; }
+
+  /* Cycle line chart */
+  .chart-wrap { overflow-x: auto; }
+  svg.cycle-chart { display: block; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <h1>🌸 Luna</h1>
+      <p>Cycle Tracker</p>
+    </div>
+    <button class="nav-btn active" onclick="showView('overview')" id="nav-overview">
+      <span class="icon">◉</span> Overview
+    </button>
+    <button class="nav-btn" onclick="showView('log')" id="nav-log">
+      <span class="icon">✦</span> Log Day
+    </button>
+    <button class="nav-btn" onclick="showView('calendar')" id="nav-calendar">
+      <span class="icon">⬡</span> Calendar
+    </button>
+    <button class="nav-btn" onclick="showView('history')" id="nav-history">
+      <span class="icon">◈</span> History
+    </button>
+    <button class="nav-btn" onclick="showView('insights')" id="nav-insights">
+      <span class="icon">◇</span> Insights
+    </button>
+    <button class="nav-btn" onclick="showView('partner')" id="nav-partner" style="margin-top:8px;border-top:1px solid var(--border);padding-top:14px;">
+      <span class="icon">💑</span> For You
+    </button>
+
+    <div class="sidebar-footer">
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:2px;">Obsidian Vault</div>
+      <button class="io-btn" onclick="importFiles()">
+        <span>📥</span> Import .md files
+      </button>
+      <button class="io-btn" onclick="exportAll()">
+        <span>📤</span> Export all entries
+      </button>
+      <button class="io-btn" onclick="exportSingle()">
+        <span>💾</span> Export today
+      </button>
+      <input type="file" id="fileInput" accept=".md" multiple style="display:none" onchange="handleFileImport(event)">
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── OVERVIEW ─────────────────────────────────────── -->
+    <div class="view active" id="view-overview">
+      <div class="page-header">
+        <h2>Overview</h2>
+        <p id="overview-date"></p>
+      </div>
+
+      <div id="phase-banner-wrap"></div>
+      <div id="today-tip-strip" onclick="showView('partner')"></div>
+
+      <div class="grid-4" style="margin-bottom:16px;" id="stats-grid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">This cycle</div>
+          <div id="cycle-progress-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Upcoming</div>
+          <div id="upcoming-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Recent entries</div>
+        <div id="recent-entries"></div>
+      </div>
+    </div>
+
+    <!-- ── LOG DAY ─────────────────────────────────────── -->
+    <div class="view" id="view-log">
+      <div class="page-header">
+        <h2>Log Day</h2>
+        <p>Record symptoms, mood & flow</p>
+      </div>
+      <div class="card">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-input" id="log-date">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Period?</label>
+          <div class="toggle-group">
+            <span class="toggle-chip active" id="period-yes" onclick="setPeriod(true)">🩸 Yes</span>
+            <span class="toggle-chip" id="period-no" onclick="setPeriod(false)">✕ No</span>
+          </div>
+        </div>
+
+        <div class="form-group" id="flow-group">
+          <label class="form-label">Flow intensity</label>
+          <div class="flow-btns">
+            <button class="flow-btn" onclick="setFlow('spotting')">Spotting</button>
+            <button class="flow-btn" onclick="setFlow('light')">Light</button>
+            <button class="flow-btn active" onclick="setFlow('medium')">Medium</button>
+            <button class="flow-btn" onclick="setFlow('heavy')">Heavy</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Symptoms</label>
+          <div class="toggle-group" id="symptoms-group">
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Cramps</span>
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Bloating</span>
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Headache</span>
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Backache</span>
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Breast tenderness</span>
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Fatigue</span>
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Nausea</span>
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Acne</span>
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Insomnia</span>
+            <span class="toggle-chip" onclick="toggleSymptom(this)">Spotting</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Mood</label>
+          <div class="mood-btns" id="mood-group">
+            <button class="mood-btn" data-mood="great" onclick="setMood('great')" title="Great">😊</button>
+            <button class="mood-btn" data-mood="good" onclick="setMood('good')" title="Good">🙂</button>
+            <button class="mood-btn active" data-mood="neutral" onclick="setMood('neutral')" title="Neutral">😐</button>
+            <button class="mood-btn" data-mood="low" onclick="setMood('low')" title="Low">😔</button>
+            <button class="mood-btn" data-mood="rough" onclick="setMood('rough')" title="Rough">😣</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Energy level: <span id="energy-label">3</span>/5</label>
+          <input type="range" class="energy-slider" id="energy-input" min="1" max="5" value="3"
+            oninput="document.getElementById('energy-label').textContent=this.value">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Ovulation test positive?</label>
+          <div class="toggle-group">
+            <span class="toggle-chip violet" id="ov-yes" onclick="setOvulation(true)">🔬 Positive</span>
+            <span class="toggle-chip active violet" id="ov-no" onclick="setOvulation(false)">✕ No / Not tested</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea class="form-input" id="log-notes" placeholder="Anything else to record..."></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveLog()">Save entry</button>
+          <button class="btn btn-danger" onclick="deleteLog()" id="delete-btn" style="display:none">Delete</button>
+          <button class="btn btn-ghost" onclick="resetLogForm()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CALENDAR ─────────────────────────────────────── -->
+    <div class="view" id="view-calendar">
+      <div class="page-header">
+        <h2>Calendar</h2>
+        <p>Period · fertile window · ovulation</p>
+      </div>
+      <div class="card">
+        <div class="cal-header">
+          <h3 id="cal-month-label"></h3>
+          <div class="cal-nav">
+            <button onclick="calNav(-1)">‹</button>
+            <button onclick="calNav(0)">Today</button>
+            <button onclick="calNav(1)">›</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+      <div class="card" id="cal-day-detail" style="display:none">
+        <div class="card-title" id="cal-detail-date"></div>
+        <div id="cal-detail-body"></div>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;padding:4px 0;">
+        <span style="font-size:12px;color:var(--text2)">
+          <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--rose-dim);vertical-align:middle;margin-right:5px;"></span>Period
+        </span>
+        <span style="font-size:12px;color:var(--text2)">
+          <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--violet-dim);vertical-align:middle;margin-right:5px;"></span>Fertile window
+        </span>
+        <span style="font-size:12px;color:var(--text2)">
+          <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--violet);vertical-align:middle;margin-right:5px;"></span>Ovulation
+        </span>
+        <span style="font-size:12px;color:var(--text2)">
+          <span style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px dashed var(--rose-dim);vertical-align:middle;margin-right:5px;"></span>Predicted period
+        </span>
+        <span style="font-size:12px;color:var(--text2)">
+          <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--teal);vertical-align:middle;margin-right:5px;"></span>Has log
+        </span>
+      </div>
+    </div>
+
+    <!-- ── HISTORY ─────────────────────────────────────── -->
+    <div class="view" id="view-history">
+      <div class="page-header">
+        <h2>History</h2>
+        <p>All logged entries</p>
+      </div>
+      <div class="card">
+        <div style="display:flex;gap:8px;margin-bottom:16px;">
+          <input type="text" class="form-input" id="history-search" placeholder="Search notes..." oninput="renderHistory()" style="max-width:260px;">
+          <select class="form-input" id="history-filter" onchange="renderHistory()" style="max-width:160px;">
+            <option value="all">All entries</option>
+            <option value="period">Period days</option>
+            <option value="notes">Has notes</option>
+          </select>
+        </div>
+        <div id="history-list"></div>
+      </div>
+    </div>
+
+    <!-- ── INSIGHTS ─────────────────────────────────────── -->
+    <div class="view" id="view-insights">
+      <div class="page-header">
+        <h2>Insights</h2>
+        <p>Patterns & analytics</p>
+      </div>
+      <div class="grid-3" style="margin-bottom:16px;" id="insights-stats"></div>
+      <div class="card">
+        <div class="card-title">Cycle lengths over time</div>
+        <div class="chart-wrap" id="cycle-chart-wrap"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Most common symptoms</div>
+          <div id="symptom-freq"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Average mood by phase</div>
+          <div id="mood-by-phase"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Observations</div>
+        <div id="observations"></div>
+      </div>
+    </div>
+
+    <!-- ── FOR YOU (PARTNER) ──────────────────────────────── -->
+    <div class="view" id="view-partner">
+      <div class="page-header">
+        <h2>💑 For You</h2>
+        <p id="partner-subtitle">How to show up for her today</p>
+      </div>
+      <div id="partner-content"></div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DATA MODEL
+// ══════════════════════════════════════════════════════════
+
+const STORAGE_KEY = 'luna_cycle_data';
+
+// Entry shape: { date, period, flow, symptoms[], mood, energy, ovulation_test, notes }
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let db = loadData(); // keyed by 'YYYY-MM-DD'
+
+// ══════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════
+
+function today() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function fmt(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0,10);
+}
+
+function diffDays(a, b) {
+  return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00')) / 86400000);
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ══════════════════════════════════════════════════════════
+// CYCLE ENGINE
+// ══════════════════════════════════════════════════════════
+
+// Returns sorted period start dates from DB
+function getPeriodStarts() {
+  const dates = Object.keys(db).sort();
+  const starts = [];
+  let prev = null;
+  for (const d of dates) {
+    if (db[d].period) {
+      if (!prev || diffDays(prev, d) > 2) starts.push(d);
+      prev = d;
+    }
+    if (!db[d].period) prev = null;
+  }
+  return starts;
+}
+
+function getCycleLengths() {
+  const starts = getPeriodStarts();
+  const lengths = [];
+  for (let i = 1; i < starts.length; i++) {
+    lengths.push(diffDays(starts[i-1], starts[i]));
+  }
+  return lengths;
+}
+
+function avgCycleLength() {
+  const l = getCycleLengths();
+  if (!l.length) return 28;
+  return Math.round(l.reduce((a,b) => a+b, 0) / l.length);
+}
+
+// Return period days sets (arrays of consecutive period dates)
+function getPeriodRuns() {
+  const dates = Object.keys(db).filter(d => db[d].period).sort();
+  const runs = [];
+  let run = [];
+  for (const d of dates) {
+    if (!run.length || diffDays(run[run.length-1], d) <= 2) {
+      run.push(d);
+    } else {
+      runs.push(run);
+      run = [d];
+    }
+  }
+  if (run.length) runs.push(run);
+  return runs;
+}
+
+function avgPeriodLength() {
+  const runs = getPeriodRuns();
+  if (!runs.length) return 5;
+  return Math.round(runs.reduce((a,r) => a + r.length, 0) / runs.length);
+}
+
+function lastPeriodStart() {
+  const s = getPeriodStarts();
+  return s[s.length-1] || null;
+}
+
+function nextPeriodDate() {
+  const lp = lastPeriodStart();
+  if (!lp) return null;
+  return addDays(lp, avgCycleLength());
+}
+
+function ovulationDate(cycleStart) {
+  const cl = avgCycleLength();
+  return addDays(cycleStart, cl - 14);
+}
+
+function fertileWindow(cycleStart) {
+  const ov = ovulationDate(cycleStart);
+  return { start: addDays(ov, -5), end: addDays(ov, 1) };
+}
+
+function currentCycleDay() {
+  const lp = lastPeriodStart();
+  if (!lp) return null;
+  return diffDays(lp, today()) + 1;
+}
+
+function currentPhase() {
+  const cd = currentCycleDay();
+  if (!cd) return null;
+  const cl = avgCycleLength();
+  const pl = avgPeriodLength();
+  const ovDay = cl - 14;
+  if (cd <= pl) return 'menstrual';
+  if (cd < ovDay - 5) return 'follicular';
+  if (cd >= ovDay - 5 && cd <= ovDay + 1) return 'ovulation';
+  return 'luteal';
+}
+
+// ══════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  if (id === 'overview') renderOverview();
+  if (id === 'calendar') renderCalendar();
+  if (id === 'history') renderHistory();
+  if (id === 'insights') renderInsights();
+  if (id === 'partner') renderPartner();
+  if (id === 'log') initLogForm();
+}
+
+// ══════════════════════════════════════════════════════════
+// OVERVIEW
+// ══════════════════════════════════════════════════════════
+
+function renderOverview() {
+  const t = today();
+  document.getElementById('overview-date').textContent = fmt(t);
+
+  // Phase banner
+  const phase = currentPhase();
+  const phaseInfo = {
+    menstrual: { icon: '🩸', name: 'Menstrual phase', desc: 'Your period is active. Rest, warmth, and iron-rich foods are your friends.', cls: 'menstrual' },
+    follicular: { icon: '🌱', name: 'Follicular phase', desc: 'Energy rises as estrogen builds. A great time for new plans and workouts.', cls: 'follicular' },
+    ovulation:  { icon: '✨', name: 'Ovulation window', desc: 'Peak fertility days. Energy and confidence tend to peak here.', cls: 'ovulation' },
+    luteal:     { icon: '🌙', name: 'Luteal phase', desc: 'Progesterone rises. Cravings, mood shifts, and slower energy are common.', cls: 'luteal' },
+  };
+  const pi = phase ? phaseInfo[phase] : null;
+  const cd = currentCycleDay();
+  renderTodayTipStrip();
+  document.getElementById('phase-banner-wrap').innerHTML = pi ? `
+    <div class="phase-banner ${pi.cls}">
+      <div class="phase-icon">${pi.icon}</div>
+      <div class="phase-info">
+        <h3>${pi.name} · Day ${cd}</h3>
+        <p>${pi.desc}</p>
+      </div>
+    </div>` : `<div class="phase-banner follicular"><div class="phase-icon">🌸</div><div class="phase-info"><h3>No cycle data yet</h3><p>Log a period day to begin tracking.</p></div></div>`;
+
+  // Stats
+  const cl = avgCycleLength();
+  const pl = avgPeriodLength();
+  const np = nextPeriodDate();
+  const daysUntil = np ? diffDays(t, np) : null;
+  const runs = getPeriodRuns();
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat rose"><div class="stat-label">Avg cycle</div><div class="stat-value">${cl}d</div><div class="stat-sub">days</div></div>
+    <div class="stat violet"><div class="stat-label">Avg period</div><div class="stat-value">${pl}d</div><div class="stat-sub">days</div></div>
+    <div class="stat amber"><div class="stat-label">Next period</div><div class="stat-value">${daysUntil !== null ? (daysUntil === 0 ? 'Today' : daysUntil + 'd') : '—'}</div><div class="stat-sub">${np ? fmt(np) : 'log more data'}</div></div>
+    <div class="stat teal"><div class="stat-label">Cycles logged</div><div class="stat-value">${runs.length}</div><div class="stat-sub">total</div></div>
+  `;
+
+  // Cycle progress bar
+  const lp = lastPeriodStart();
+  const pct = cd ? Math.min(100, Math.round((cd / cl) * 100)) : 0;
+  document.getElementById('cycle-progress-wrap').innerHTML = lp ? `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px;">
+        <span>Day ${cd} of ~${cl}</span><span>${pct}%</span>
+      </div>
+      <div style="background:var(--surface3);border-radius:4px;height:8px;overflow:hidden;">
+        <div style="background:linear-gradient(90deg,var(--rose),var(--violet));width:${pct}%;height:100%;border-radius:4px;transition:width 0.4s;"></div>
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-top:8px;">Started ${fmt(lp)}</div>
+    </div>
+  ` : '<div style="color:var(--text3);font-size:13px;">No period logged yet.</div>';
+
+  // Upcoming
+  const lps = lastPeriodStart();
+  let upcomingHtml = '';
+  if (lps) {
+    const ov = ovulationDate(lps);
+    const fw = fertileWindow(lps);
+    const dov = diffDays(t, ov);
+    const dfw = diffDays(t, fw.start);
+    upcomingHtml += `<div class="insight"><span class="insight-icon">✨</span><div class="insight-text">Ovulation <strong>${dov === 0 ? 'today' : dov > 0 ? 'in ' + dov + ' days' : dov * -1 + ' days ago'}</strong> (${fmt(ov)})</div></div>`;
+    upcomingHtml += `<div class="insight"><span class="insight-icon">💜</span><div class="insight-text">Fertile window <strong>${fmt(fw.start)} – ${fmt(fw.end)}</strong></div></div>`;
+    if (np) upcomingHtml += `<div class="insight"><span class="insight-icon">🩸</span><div class="insight-text">Next period <strong>${daysUntil === 0 ? 'today' : 'in ' + daysUntil + ' days'}</strong> (${fmt(np)})</div></div>`;
+  } else {
+    upcomingHtml = '<div style="color:var(--text3);font-size:13px;">Log period data to see predictions.</div>';
+  }
+  document.getElementById('upcoming-wrap').innerHTML = upcomingHtml;
+
+  // Recent entries
+  const sorted = Object.keys(db).sort().reverse().slice(0,5);
+  if (!sorted.length) {
+    document.getElementById('recent-entries').innerHTML = '<div class="empty-state"><div class="e-icon">📋</div><p>No entries yet. Head to Log Day to start.</p></div>';
+    return;
+  }
+  document.getElementById('recent-entries').innerHTML = sorted.map(d => entryHTML(d)).join('');
+}
+
+function entryHTML(d) {
+  const e = db[d];
+  const tags = [];
+  if (e.period) tags.push(`<span style="color:var(--rose);font-size:11px;">🩸 ${e.flow || 'period'}</span>`);
+  if (e.ovulation_test) tags.push(`<span style="color:var(--violet);font-size:11px;">🔬 ovulation+</span>`);
+  if (e.mood) tags.push(`<span style="font-size:11px;">${moodEmoji(e.mood)} ${e.mood}</span>`);
+  if (e.energy) tags.push(`<span style="color:var(--amber);font-size:11px;">⚡ ${e.energy}/5</span>`);
+  const syms = (e.symptoms||[]).slice(0,3).join(', ');
+  return `<div class="history-item">
+    <div>
+      <div class="history-date">${fmt(d)}</div>
+      <div class="history-dots">${tags.join(' · ')}</div>
+    </div>
+    <div class="history-body">
+      ${syms ? `<div class="history-meta">${syms}</div>` : ''}
+      ${e.notes ? `<div class="history-notes">"${e.notes.slice(0,80)}${e.notes.length>80?'…':''}"</div>` : ''}
+    </div>
+  </div>`;
+}
+
+function moodEmoji(m) {
+  return { great:'😊', good:'🙂', neutral:'😐', low:'😔', rough:'😣' }[m] || '😐';
+}
+
+// ══════════════════════════════════════════════════════════
+// LOG FORM
+// ══════════════════════════════════════════════════════════
+
+let logState = { period: true, flow: 'medium', symptoms: [], mood: 'neutral', ovulation: false };
+
+function initLogForm(dateStr) {
+  const d = dateStr || today();
+  document.getElementById('log-date').value = d;
+  loadEntryIntoForm(d);
+  document.getElementById('log-date').onchange = e => loadEntryIntoForm(e.target.value);
+}
+
+function loadEntryIntoForm(d) {
+  const e = db[d];
+  logState.period = e ? e.period : false;
+  logState.flow = e ? (e.flow || 'medium') : 'medium';
+  logState.symptoms = e ? (e.symptoms || []) : [];
+  logState.mood = e ? (e.mood || 'neutral') : 'neutral';
+  logState.ovulation = e ? !!e.ovulation_test : false;
+
+  // Period toggle
+  document.getElementById('period-yes').classList.toggle('active', logState.period);
+  document.getElementById('period-no').classList.toggle('active', !logState.period);
+  document.getElementById('flow-group').style.display = logState.period ? '' : 'none';
+
+  // Flow
+  document.querySelectorAll('.flow-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase() === logState.flow));
+
+  // Symptoms
+  document.querySelectorAll('#symptoms-group .toggle-chip').forEach(chip => {
+    chip.classList.toggle('active', logState.symptoms.includes(chip.textContent.trim()));
+  });
+
+  // Mood
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.toggle('active', b.dataset.mood === logState.mood));
+
+  // Energy
+  const energy = e ? (e.energy || 3) : 3;
+  document.getElementById('energy-input').value = energy;
+  document.getElementById('energy-label').textContent = energy;
+
+  // Ovulation
+  document.getElementById('ov-yes').classList.toggle('active', logState.ovulation);
+  document.getElementById('ov-no').classList.toggle('active', !logState.ovulation);
+
+  // Notes
+  document.getElementById('log-notes').value = e ? (e.notes || '') : '';
+
+  // Delete btn
+  document.getElementById('delete-btn').style.display = e ? '' : 'none';
+}
+
+function setPeriod(v) {
+  logState.period = v;
+  document.getElementById('period-yes').classList.toggle('active', v);
+  document.getElementById('period-no').classList.toggle('active', !v);
+  document.getElementById('flow-group').style.display = v ? '' : 'none';
+}
+
+function setFlow(f) {
+  logState.flow = f;
+  document.querySelectorAll('.flow-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase() === f));
+}
+
+function toggleSymptom(el) {
+  el.classList.toggle('active');
+  const name = el.textContent.trim();
+  if (el.classList.contains('active')) {
+    if (!logState.symptoms.includes(name)) logState.symptoms.push(name);
+  } else {
+    logState.symptoms = logState.symptoms.filter(s => s !== name);
+  }
+}
+
+function setMood(m) {
+  logState.mood = m;
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.toggle('active', b.dataset.mood === m));
+}
+
+function setOvulation(v) {
+  logState.ovulation = v;
+  document.getElementById('ov-yes').classList.toggle('active', v);
+  document.getElementById('ov-no').classList.toggle('active', !v);
+}
+
+function saveLog() {
+  const d = document.getElementById('log-date').value;
+  if (!d) { toast('Please select a date'); return; }
+  db[d] = {
+    date: d,
+    period: logState.period,
+    flow: logState.period ? logState.flow : 'none',
+    symptoms: [...logState.symptoms],
+    mood: logState.mood,
+    energy: parseInt(document.getElementById('energy-input').value),
+    ovulation_test: logState.ovulation,
+    notes: document.getElementById('log-notes').value.trim()
+  };
+  saveData(db);
+  toast('Entry saved ✓');
+  document.getElementById('delete-btn').style.display = '';
+}
+
+function deleteLog() {
+  const d = document.getElementById('log-date').value;
+  if (!db[d]) return;
+  delete db[d];
+  saveData(db);
+  loadEntryIntoForm(d);
+  toast('Entry deleted');
+}
+
+function resetLogForm() {
+  initLogForm(document.getElementById('log-date').value);
+}
+
+// ══════════════════════════════════════════════════════════
+// CALENDAR
+// ══════════════════════════════════════════════════════════
+
+let calYear, calMonth;
+
+function initCal() {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+}
+
+function calNav(dir) {
+  if (dir === 0) { const n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); }
+  else { calMonth += dir; if (calMonth > 11) { calMonth = 0; calYear++; } if (calMonth < 0) { calMonth = 11; calYear--; } }
+  renderCalendar();
+}
+
+function renderCalendar() {
+  if (calYear === undefined) initCal();
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-month-label').textContent = `${months[calMonth]} ${calYear}`;
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const t = today();
+
+  // Build set of all predicted period days for future
+  const predictedSet = buildPredictedDays();
+  const fertileSet = buildFertileDays();
+
+  const grid = document.getElementById('cal-grid');
+  const days = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  let html = days.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+
+  // Empty cells before first day
+  for (let i = 0; i < firstDay; i++) html += '<div></div>';
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const e = db[d];
+    const isToday = d === t;
+    let cls = 'cal-day';
+    if (e?.period) cls += ' period';
+    else if (fertileSet.ovulation === d) cls += ' ovulation';
+    else if (fertileSet.fertile.has(d)) cls += ' fertile';
+    else if (predictedSet.has(d)) cls += ' predicted-period';
+    if (isToday) cls += ' today';
+    if (e) cls += ' has-log';
+    html += `<div class="${cls}" onclick="calDayClick('${d}')">${day}</div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function buildPredictedDays() {
+  const lp = lastPeriodStart();
+  const set = new Set();
+  if (!lp) return set;
+  const cl = avgCycleLength();
+  const pl = avgPeriodLength();
+  for (let c = 1; c <= 4; c++) {
+    const start = addDays(lp, cl * c);
+    for (let d = 0; d < pl; d++) set.add(addDays(start, d));
+  }
+  return set;
+}
+
+function buildFertileDays() {
+  const lp = lastPeriodStart();
+  if (!lp) return { fertile: new Set(), ovulation: null };
+  const ov = ovulationDate(lp);
+  const fw = fertileWindow(lp);
+  const fertile = new Set();
+  let cur = fw.start;
+  while (cur <= fw.end) { if (cur !== ov) fertile.add(cur); cur = addDays(cur, 1); }
+  // also next predicted cycle
+  const cl = avgCycleLength();
+  for (let c = 1; c <= 3; c++) {
+    const nextStart = addDays(lp, cl * c);
+    const nOv = ovulationDate(nextStart);
+    const nFw = fertileWindow(nextStart);
+    let nc = nFw.start;
+    while (nc <= nFw.end) { if (nc !== nOv) fertile.add(nc); nc = addDays(nc, 1); }
+  }
+  return { fertile, ovulation: ov };
+}
+
+function calDayClick(d) {
+  document.querySelectorAll('.cal-day').forEach(el => el.classList.remove('selected'));
+  event.target.classList.add('selected');
+
+  const detail = document.getElementById('cal-day-detail');
+  const e = db[d];
+  detail.style.display = '';
+  document.getElementById('cal-detail-date').textContent = fmt(d);
+  if (!e) {
+    document.getElementById('cal-detail-body').innerHTML = `
+      <p style="color:var(--text3);font-size:13px;margin-bottom:12px;">No entry for this day.</p>
+      <button class="btn btn-primary" onclick="goLogDate('${d}')">Log this day</button>`;
+  } else {
+    document.getElementById('cal-detail-body').innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        ${e.period ? `<span class="toggle-chip active">🩸 ${e.flow}</span>` : ''}
+        ${e.ovulation_test ? '<span class="toggle-chip violet active">🔬 OPK+</span>' : ''}
+        ${e.mood ? `<span class="toggle-chip">${moodEmoji(e.mood)} ${e.mood}</span>` : ''}
+        ${e.energy ? `<span class="toggle-chip">⚡ ${e.energy}/5</span>` : ''}
+        ${(e.symptoms||[]).map(s => `<span class="toggle-chip teal active">${s}</span>`).join('')}
+      </div>
+      ${e.notes ? `<div style="font-size:13px;color:var(--text2);font-style:italic;margin-bottom:12px;">"${e.notes}"</div>` : ''}
+      <button class="btn btn-ghost" onclick="goLogDate('${d}')">Edit entry</button>`;
+  }
+}
+
+function goLogDate(d) {
+  showView('log');
+  document.getElementById('log-date').value = d;
+  loadEntryIntoForm(d);
+}
+
+// ══════════════════════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════════════════════
+
+function renderHistory() {
+  const query = document.getElementById('history-search').value.toLowerCase();
+  const filter = document.getElementById('history-filter').value;
+  let entries = Object.keys(db).sort().reverse();
+  if (filter === 'period') entries = entries.filter(d => db[d].period);
+  if (filter === 'notes') entries = entries.filter(d => db[d].notes);
+  if (query) entries = entries.filter(d => {
+    const e = db[d];
+    return d.includes(query) || (e.notes||'').toLowerCase().includes(query) ||
+      (e.symptoms||[]).some(s => s.toLowerCase().includes(query)) ||
+      (e.mood||'').includes(query);
+  });
+  if (!entries.length) {
+    document.getElementById('history-list').innerHTML = '<div class="empty-state"><div class="e-icon">🔍</div><p>No matching entries.</p></div>';
+    return;
+  }
+  document.getElementById('history-list').innerHTML = entries.map(d => entryHTML(d)).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// INSIGHTS
+// ══════════════════════════════════════════════════════════
+
+function renderInsights() {
+  const cl = avgCycleLength();
+  const pl = avgPeriodLength();
+  const runs = getPeriodRuns();
+  const lengths = getCycleLengths();
+  const variance = lengths.length > 1
+    ? Math.round(Math.sqrt(lengths.reduce((a,b) => a + Math.pow(b - cl, 2), 0) / lengths.length))
+    : 0;
+
+  document.getElementById('insights-stats').innerHTML = `
+    <div class="stat rose"><div class="stat-label">Avg cycle length</div><div class="stat-value">${cl}d</div><div class="stat-sub">±${variance}d variation</div></div>
+    <div class="stat violet"><div class="stat-label">Avg period length</div><div class="stat-value">${pl}d</div><div class="stat-sub">across ${runs.length} cycles</div></div>
+    <div class="stat teal"><div class="stat-label">Total logged days</div><div class="stat-value">${Object.keys(db).length}</div><div class="stat-sub">entries</div></div>
+  `;
+
+  // Cycle length chart
+  if (lengths.length > 0) {
+    const w = Math.max(400, lengths.length * 60 + 80);
+    const h = 140;
+    const min = Math.min(...lengths) - 3;
+    const max = Math.max(...lengths) + 3;
+    const toY = v => h - 20 - Math.round(((v - min) / (max - min)) * (h - 40));
+    const pts = lengths.map((v,i) => `${60 + i*60},${toY(v)}`).join(' ');
+    const avgY = toY(cl);
+    let svg = `<svg class="cycle-chart" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">`;
+    svg += `<line x1="40" y1="${avgY}" x2="${w-20}" y2="${avgY}" stroke="#5e5c6e" stroke-dasharray="4" stroke-width="1"/>`;
+    svg += `<text x="36" y="${avgY+4}" text-anchor="end" fill="#5e5c6e" font-size="10">${cl}d</text>`;
+    svg += `<polyline points="${pts}" fill="none" stroke="#e07b99" stroke-width="2" stroke-linejoin="round"/>`;
+    lengths.forEach((v,i) => {
+      const x = 60 + i*60; const y = toY(v);
+      svg += `<circle cx="${x}" cy="${y}" r="4" fill="#e07b99"/>`;
+      svg += `<text x="${x}" y="${h-4}" text-anchor="middle" fill="#5e5c6e" font-size="10">C${i+1}</text>`;
+      svg += `<text x="${x}" y="${y-8}" text-anchor="middle" fill="#e8e6f0" font-size="10">${v}</text>`;
+    });
+    svg += '</svg>';
+    document.getElementById('cycle-chart-wrap').innerHTML = svg;
+  } else {
+    document.getElementById('cycle-chart-wrap').innerHTML = '<div class="empty-state"><div class="e-icon">📈</div><p>Log at least 2 cycles to see chart.</p></div>';
+  }
+
+  // Symptom frequency
+  const freq = {};
+  Object.values(db).forEach(e => (e.symptoms||[]).forEach(s => { freq[s] = (freq[s]||0)+1; }));
+  const topSyms = Object.entries(freq).sort((a,b) => b[1]-a[1]).slice(0,7);
+  const maxF = topSyms[0]?.[1] || 1;
+  document.getElementById('symptom-freq').innerHTML = topSyms.length ? topSyms.map(([s,c]) => `
+    <div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+        <span>${s}</span><span style="color:var(--text3)">${c}x</span>
+      </div>
+      <div style="background:var(--surface3);border-radius:3px;height:6px;overflow:hidden;">
+        <div style="background:var(--teal);width:${Math.round((c/maxF)*100)}%;height:100%;border-radius:3px;"></div>
+      </div>
+    </div>`).join('') : '<div style="color:var(--text3);font-size:13px;">No symptoms logged yet.</div>';
+
+  // Mood by phase
+  const moodByPhase = { menstrual:[], follicular:[], ovulation:[], luteal:[] };
+  const moodScore = { great:5, good:4, neutral:3, low:2, rough:1 };
+  const lp = lastPeriodStart();
+  Object.keys(db).forEach(d => {
+    const e = db[d];
+    if (!e.mood || !lp) return;
+    const cd2 = diffDays(lp, d) + 1;
+    const cl2 = avgCycleLength();
+    const pl2 = avgPeriodLength();
+    const ovDay2 = cl2 - 14;
+    let ph;
+    if (cd2 <= pl2) ph = 'menstrual';
+    else if (cd2 < ovDay2 - 5) ph = 'follicular';
+    else if (cd2 >= ovDay2 - 5 && cd2 <= ovDay2 + 1) ph = 'ovulation';
+    else ph = 'luteal';
+    moodByPhase[ph].push(moodScore[e.mood] || 3);
+  });
+  const phaseLabels = { menstrual:'🩸 Menstrual', follicular:'🌱 Follicular', ovulation:'✨ Ovulation', luteal:'🌙 Luteal' };
+  const phaseColors = { menstrual:'var(--rose)', follicular:'var(--teal)', ovulation:'var(--violet)', luteal:'var(--amber)' };
+  document.getElementById('mood-by-phase').innerHTML = Object.entries(moodByPhase).map(([ph, scores]) => {
+    const avg = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1) : '—';
+    const pct = scores.length ? Math.round(((avg-1)/4)*100) : 0;
+    return `<div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+        <span>${phaseLabels[ph]}</span><span style="color:var(--text3)">${avg}/5</span>
+      </div>
+      <div style="background:var(--surface3);border-radius:3px;height:6px;overflow:hidden;">
+        <div style="background:${phaseColors[ph]};width:${pct}%;height:100%;border-radius:3px;"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Observations
+  const obs = [];
+  if (variance <= 2) obs.push({ icon:'✅', text:'<strong>Very regular cycle</strong> — variation under 2 days.' });
+  else if (variance <= 5) obs.push({ icon:'🟡', text:`<strong>Moderate variation</strong> of ±${variance}d. Stress, sleep, or nutrition can influence this.` });
+  else obs.push({ icon:'⚠️', text:`<strong>High cycle variation</strong> of ±${variance}d. Consider tracking stress and sleep.` });
+  if (topSyms[0]) obs.push({ icon:'📌', text:`Most frequent symptom: <strong>${topSyms[0][0]}</strong> (${topSyms[0][1]} times).` });
+  if (Object.keys(db).length < 10) obs.push({ icon:'💡', text:'Log more days for richer insights — patterns emerge after 2–3 full cycles.' });
+  document.getElementById('observations').innerHTML = obs.map(o => `
+    <div class="insight"><span class="insight-icon">${o.icon}</span><div class="insight-text">${o.text}</div></div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// IMPORT / EXPORT (Obsidian daily note format)
+// ══════════════════════════════════════════════════════════
+
+function parseMarkdown(text) {
+  // Parse YAML frontmatter
+  const fmMatch = text.match(/^---\n([\s\S]*?)\n---/);
+  if (!fmMatch) return null;
+  const fm = fmMatch[1];
+  const get = (key) => {
+    const m = fm.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'));
+    return m ? m[1].trim() : null;
+  };
+  const getArr = (key) => {
+    const m = fm.match(new RegExp(`^${key}:\\s*\\[(.*)\\]`, 'm'));
+    if (!m) return [];
+    return m[1].split(',').map(s => s.trim().replace(/^["']|["']$/g,'').trim()).filter(Boolean);
+  };
+  const date = get('date');
+  if (!date) return null;
+  return {
+    date,
+    period: get('period') === 'true',
+    flow: get('flow') || 'none',
+    symptoms: getArr('symptoms'),
+    mood: get('mood') || 'neutral',
+    energy: parseInt(get('energy') || '3'),
+    ovulation_test: get('ovulation_test') === 'true',
+    notes: get('notes')?.replace(/^"|"$/g,'') || ''
+  };
+}
+
+function entryToMarkdown(e) {
+  const symsStr = e.symptoms?.length ? `[${e.symptoms.map(s => `"${s}"`).join(', ')}]` : '[]';
+  const cycleLp = lastPeriodStart();
+  const cycleDay = cycleLp ? diffDays(cycleLp, e.date) + 1 : '';
+  return `---
+date: ${e.date}
+cycle_day: ${cycleDay}
+period: ${e.period}
+flow: ${e.flow || 'none'}
+symptoms: ${symsStr}
+mood: ${e.mood || 'neutral'}
+energy: ${e.energy || 3}
+ovulation_test: ${e.ovulation_test}
+notes: "${(e.notes||'').replace(/"/g,"'")}"
+---
+
+# ${e.date}
+
+${e.period ? `**Period day** · Flow: ${e.flow}` : ''}
+${e.symptoms?.length ? `\nSymptoms: ${e.symptoms.join(', ')}` : ''}
+${e.mood ? `\nMood: ${moodEmoji(e.mood)} ${e.mood}${e.energy ? ` · Energy: ${e.energy}/5` : ''}` : ''}
+${e.ovulation_test ? '\n🔬 Ovulation test: positive' : ''}
+${e.notes ? `\n${e.notes}` : ''}
+`.trim() + '\n';
+}
+
+function importFiles() {
+  document.getElementById('fileInput').click();
+}
+
+function handleFileImport(event) {
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
+  let imported = 0, skipped = 0;
+  const readers = files.map(file => new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const parsed = parseMarkdown(e.target.result);
+      if (parsed && parsed.date) { db[parsed.date] = parsed; imported++; }
+      else skipped++;
+      resolve();
+    };
+    reader.readAsText(file);
+  }));
+  Promise.all(readers).then(() => {
+    saveData(db);
+    event.target.value = '';
+    toast(`Imported ${imported} entries${skipped ? `, skipped ${skipped}` : ''} ✓`);
+    renderOverview();
+  });
+}
+
+function exportAll() {
+  const entries = Object.keys(db).sort();
+  if (!entries.length) { toast('Nothing to export'); return; }
+  entries.forEach(d => {
+    const md = entryToMarkdown(db[d]);
+    downloadFile(`${d}.md`, md);
+  });
+  toast(`Exported ${entries.length} files ✓`);
+}
+
+function exportSingle() {
+  const d = today();
+  const e = db[d];
+  if (!e) { toast('No entry for today yet'); return; }
+  downloadFile(`${d}.md`, entryToMarkdown(e));
+  toast(`Exported ${d}.md ✓`);
+}
+
+function downloadFile(filename, content) {
+  const blob = new Blob([content], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════════════════════
+// PARTNER GUIDANCE DATA
+// ══════════════════════════════════════════════════════════
+
+const PARTNER_TIPS = {
+  menstrual: {
+    color: 'menstrual',
+    label: '🩸 She\'s on her period',
+    headline: 'This is her reset week. Be her safe landing.',
+    whatSheFeels: 'Her body is shedding the uterine lining — that\'s real physical work. Prostaglandins cause cramps, lower back pain, and sometimes nausea. Estrogen and progesterone are both at their lowest, so energy and mood can dip hard. She may feel raw, tender, or just need quiet.',
+    emotional: [
+      { icon: '🤗', tip: 'Just be present', detail: 'She may not want to talk about it. Sitting with her, a hand on her back, a simple "I\'m here" does more than a dozen words.' },
+      { icon: '🧘', tip: 'Don\'t push her to socialise or be productive', detail: 'Her body is literally asking to rest. Cancel plans without guilt if she wants. Protect her peace.' },
+      { icon: '🗣️', tip: 'Ask, don\'t assume', detail: '"Do you want to be held or do you want space?" is the best sentence you can say. Give her the steering wheel.' },
+      { icon: '💬', tip: 'Validate without fixing', detail: 'If she says she\'s exhausted or emotional, don\'t problem-solve. Say "that makes sense, your body is working hard." She doesn\'t need solutions — she needs to feel seen.' },
+    ],
+    physical: [
+      { icon: '🌡️', tip: 'Heat is your superpower', detail: 'A hot water bottle or heating pad on her lower belly or back genuinely reduces cramping. Offer it proactively — don\'t wait to be asked.' },
+      { icon: '🍫', tip: 'Dark chocolate, magnesium-rich snacks', detail: 'Magnesium drops during her period and cravings are real. Dark chocolate, bananas, and nuts are actually helpful, not just indulgent.' },
+      { icon: '🛁', tip: 'Draw her a warm bath', detail: 'Heat and calm. Even if she declines, the gesture registers deeply. Add Epsom salts if you have them — the magnesium absorbs through skin.' },
+      { icon: '🧃', tip: 'Keep her hydrated', detail: 'Bring water, herbal tea, or ginger tea without being asked. Ginger specifically helps with nausea and cramping.' },
+      { icon: '🚫', tip: 'Avoid intense physical plans', detail: 'Skip suggesting intense hikes, long days out, or anything that requires a lot of standing. Light walks are fine if she wants — let her lead.' },
+    ],
+    avoid: [
+      'Saying "it\'s just your period" — the pain is real and significant to her',
+      'Suggesting she push through it or be tougher',
+      'Getting frustrated if she\'s quiet, distant, or low energy',
+      'Making plans for her without checking first',
+      'Bringing up arguments or serious discussions — terrible timing',
+    ],
+    dailyTip: 'Put a hot water bottle in her bed before she gets there. Say nothing. Just do it.',
+  },
+
+  follicular: {
+    color: 'follicular',
+    label: '🌱 She\'s building energy',
+    headline: 'She\'s waking up. Match her rising frequency.',
+    whatSheFeels: 'Estrogen is climbing steadily. Her mind is sharper, body feels lighter, and her social battery is charging. This is when she\'s most open to new experiences, conversations, and plans. Creative energy is high. She may feel more like herself again.',
+    emotional: [
+      { icon: '🌟', tip: 'Engage her mind', detail: 'She\'s in a planning and ideating headspace. Ask about her goals, talk about trips you could take, get into interesting conversations. She\'ll light up.' },
+      { icon: '🎉', tip: 'Suggest something new together', detail: 'A new restaurant, a class, a spontaneous plan — follicular phase is when novelty feels exciting rather than draining. Be the one who brings the idea.' },
+      { icon: '✨', tip: 'Celebrate her wins', detail: 'Her confidence is building. Notice what she\'s doing well and say it out loud. Genuine compliments land especially well here.' },
+      { icon: '👂', tip: 'Be curious about her', detail: 'Ask deeper questions. She\'s more articulate and emotionally available now. Real conversations will strengthen your bond.' },
+    ],
+    physical: [
+      { icon: '🏃', tip: 'Suggest active dates', detail: 'She has more physical energy. A hike, a gym session together, a cycling route — she\'s more likely to enjoy it and feel great afterward.' },
+      { icon: '🍽️', tip: 'Cook something together', detail: 'Her appetite is more balanced and she may enjoy experimenting. Cooking together is a great bonding activity in this phase.' },
+      { icon: '😴', tip: 'Sleep quality still matters', detail: 'She\'s feeling better but rest still builds the foundation for the rest of her cycle. Keep your sleep schedule consistent.' },
+      { icon: '💪', tip: 'Encourage what she\'s building', detail: 'If she has fitness, creative, or professional goals — this is her power window. Be genuinely supportive, not just politely so.' },
+    ],
+    avoid: [
+      'Being passive or disengaged — she\'s energised and will notice if you\'re flat',
+      'Shutting down her excitement about plans or ideas',
+      'Missing the window to connect — it won\'t feel this easy again until next cycle',
+    ],
+    dailyTip: 'Plan something small and exciting for the two of you this week. She\'s ready for it.',
+  },
+
+  ovulation: {
+    color: 'ovulation',
+    label: '✨ She\'s at her peak',
+    headline: 'Peak energy, peak connection. Be fully present.',
+    whatSheFeels: 'LH surges and triggers ovulation. Estrogen peaks — she may feel her most confident, expressive, and magnetic. Her voice is literally at its most attractive pitch. She\'s socially switched-on, physically capable, and often at her most affectionate and communicative.',
+    emotional: [
+      { icon: '💬', tip: 'Have the real conversations', detail: 'She\'s at her most emotionally articulate right now. If there\'s something you\'ve wanted to discuss, bring it with care — she\'s equipped to handle it and engage deeply.' },
+      { icon: '💕', tip: 'Be warm and attentive', detail: 'She\'s more affectionate and socially alive. Reciprocate. Small touches, eye contact, genuine attention — all of this lands deeply now.' },
+      { icon: '🔥', tip: 'Match her energy', detail: 'She\'s at her highest social and physical energy. Being present, engaged, and enthusiastic makes you magnetic to her right now.' },
+      { icon: '🙏', tip: 'Tell her she\'s beautiful', detail: 'She may feel it herself — but hearing it from you roots it differently. Be specific. "You look incredible tonight" over "you look nice."' },
+    ],
+    physical: [
+      { icon: '🏔️', tip: 'Big physical experiences', detail: 'This is her peak physical window. Adventures, long hikes, dancing, anything that gets the body moving — she\'s primed for it and will feel amazing.' },
+      { icon: '🌙', tip: 'Romance and intimacy', detail: 'Her libido is typically highest around ovulation. Be attentive, present, and don\'t rush anything. Quality matters more than urgency.' },
+      { icon: '🥗', tip: 'Light, fresh foods', detail: 'She may naturally prefer lighter meals. Salads, grilled proteins, smoothies — eating light keeps energy high without the bloat that\'s coming in the luteal phase.' },
+    ],
+    avoid: [
+      'Being distracted or on your phone — she\'s tuned in and will feel your absence acutely',
+      'Picking fights over small things — devastating waste of this window',
+      'Being emotionally unavailable when she\'s opening up',
+    ],
+    dailyTip: 'Put your phone down tonight. Just be with her. Fully.',
+  },
+
+  luteal: {
+    color: 'luteal',
+    label: '🌙 She\'s in her luteal phase',
+    headline: 'She\'s turning inward. Steady, patient, consistent.',
+    whatSheFeels: 'Progesterone rises and then both hormones drop if there\'s no pregnancy. The body is preparing for the next period. This is when PMS can show up — irritability, bloating, food cravings, breast tenderness, anxiety, and a lower threshold for frustration. She may feel more sensitive to perceived criticism or neglect. It\'s not personal — it\'s hormonal architecture.',
+    emotional: [
+      { icon: '🧱', tip: 'Be a rock, not a mirror', detail: 'She may be more reactive or emotional. Don\'t match her energy when it\'s turbulent — be steady. Calm is contagious. Your groundedness is a genuine gift right now.' },
+      { icon: '🔕', tip: 'Don\'t take things personally', detail: 'Snappiness or irritability in luteal is hormonally driven, not a verdict on your relationship. Give space, don\'t escalate, and don\'t catalogue it as a grievance.' },
+      { icon: '🗺️', tip: 'Reassure without being asked', detail: '"I\'ve got you." "We\'re good." Small verbal anchors reduce her baseline anxiety. She may not ask for reassurance but she needs it.' },
+      { icon: '🧩', tip: 'Handle logistics proactively', detail: 'Reduce her mental load. If the dishes need doing, do them. If there\'s a decision to make, take the lead. Her bandwidth is genuinely lower now.' },
+      { icon: '🚪', tip: 'Give her alone time without guilt', detail: 'She may need to retreat. Don\'t interpret withdrawal as rejection. "Take all the space you need" is exactly the right response.' },
+    ],
+    physical: [
+      { icon: '🍕', tip: 'Honour her cravings, don\'t shame them', detail: 'Carb and sugar cravings are real and serotonin-driven. Don\'t comment on what she\'s eating. If she wants pizza at 10pm, be the person who orders it with her.' },
+      { icon: '🛋️', tip: 'Cosy, low-stimulation evenings', detail: 'Bright lights, loud places, and packed social calendars drain her fast right now. Suggest movie nights, cooked meals at home, quiet walks.' },
+      { icon: '💆', tip: 'Offer a back or shoulder rub', detail: 'Tension accumulates physically in the luteal phase. You don\'t need to be a masseuse — slow, consistent pressure on her neck, shoulders, or lower back is deeply relieving.' },
+      { icon: '😴', tip: 'Protect her sleep', detail: 'Sleep quality often suffers pre-period. Keep the room cool and dark, and don\'t stay up late making noise. Her sleep matters right now more than usual.' },
+      { icon: '🧘', tip: 'Gentle movement, not intense workouts', detail: 'If she\'s active, nudge toward yoga, stretching, or gentle walks rather than intense training. Her body will thank her.' },
+    ],
+    avoid: [
+      '"You\'re being so emotional" — this will go badly every single time',
+      'Bringing up big relationship conversations or criticisms — she\'s less resourced to handle them',
+      'Commenting on her food, body, or energy levels',
+      'Making her feel guilty for needing more space or rest',
+      'Disappearing emotionally — she needs your quiet presence even if she seems to want distance',
+    ],
+    dailyTip: 'Do one thing today without being asked — dishes, a chore, an errand. No announcement, no credit-seeking. Just do it.',
+  },
+};
+
+// ══════════════════════════════════════════════════════════
+// PARTNER VIEW RENDER
+// ══════════════════════════════════════════════════════════
+
+function renderPartner() {
+  const phase = currentPhase();
+  const cd = currentCycleDay();
+  const cl = avgCycleLength();
+  const tips = phase ? PARTNER_TIPS[phase] : null;
+
+  const subtitle = phase
+    ? `Day ${cd} of ~${cl} · ${PARTNER_TIPS[phase].label}`
+    : 'Log a period day to see personalised guidance';
+  document.getElementById('partner-subtitle').textContent = subtitle;
+
+  if (!tips) {
+    document.getElementById('partner-content').innerHTML = `
+      <div class="empty-state"><div class="e-icon">💑</div>
+      <p>Start by logging her period in <strong>Log Day</strong>.<br>Once there's cycle data, you'll get daily personalised guidance here.</p></div>`;
+    return;
+  }
+
+  // Also check today's logged symptoms for extra context
+  const todayEntry = db[today()];
+  const symptoms = todayEntry?.symptoms || [];
+  let symptomContext = '';
+  if (symptoms.length) {
+    const symTips = {
+      'Cramps': 'She has cramps today — heat and quiet go a long way.',
+      'Headache': 'She has a headache — keep things calm and low-stimulation.',
+      'Fatigue': 'She\'s fatigued today — don\'t over-schedule her time.',
+      'Bloating': 'She feels bloated — avoid commenting on food or her appearance.',
+      'Nausea': 'She has nausea — ginger tea, small meals, and patience.',
+      'Backache': 'Her back is aching — offer a rub or a heat pad.',
+      'Breast tenderness': 'She has breast tenderness — be gentle physically.',
+      'Insomnia': 'She didn\'t sleep well — extra patience today, she\'s running on less.',
+      'Acne': 'She may feel self-conscious — a genuine compliment will mean everything.',
+      'Mood swings': 'Mood swings are logged — breathe, be steady, don\'t take it personally.',
+    };
+    const contextMsgs = symptoms.map(s => symTips[s]).filter(Boolean);
+    if (contextMsgs.length) {
+      symptomContext = contextMsgs.map(m =>
+        `<div class="symptom-context">⚡ <strong>Today:</strong> ${m}</div>`
+      ).join('');
+    }
+  }
+
+  const moodEntry = todayEntry?.mood;
+  const moodContextMap = {
+    rough: '<div class="symptom-context">😣 <strong>Her mood today is rough</strong> — go extra soft. Fewer words, more warmth.</div>',
+    low:   '<div class="symptom-context">😔 <strong>She\'s feeling low today</strong> — be present without trying to fix it.</div>',
+  };
+  if (moodEntry && moodContextMap[moodEntry]) symptomContext += moodContextMap[moodEntry];
+
+  document.getElementById('partner-content').innerHTML = `
+    <div class="tip-card ${tips.color}">
+      <div class="tip-header">
+        <span class="phase-label">${tips.label}</span>
+        <span class="day-badge">Day ${cd} / ${cl}</span>
+      </div>
+      <p style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px;line-height:1.4;">${tips.headline}</p>
+      <p style="font-size:13px;color:var(--text2);line-height:1.6;">${tips.whatSheFeels}</p>
+    </div>
+
+    ${symptomContext ? `<div style="margin-bottom:4px;">${symptomContext}</div>` : ''}
+
+    <div class="tip-section">
+      <div class="tip-section-title">Emotional</div>
+      ${tips.emotional.map(t => `
+        <div class="tip-item">
+          <span class="ti">${t.icon}</span>
+          <p><strong>${t.tip}</strong><em>${t.detail}</em></p>
+        </div>`).join('')}
+    </div>
+
+    <div class="tip-section">
+      <div class="tip-section-title">Physical</div>
+      ${tips.physical.map(t => `
+        <div class="tip-item">
+          <span class="ti">${t.icon}</span>
+          <p><strong>${t.tip}</strong><em>${t.detail}</em></p>
+        </div>`).join('')}
+    </div>
+
+    <div class="tip-section">
+      <div class="tip-section-title">What to avoid</div>
+      ${tips.avoid.map(a => `
+        <div class="avoid-item">
+          <span class="ti">✕</span>
+          <p>${a}</p>
+        </div>`).join('')}
+    </div>
+  `;
+}
+
+function renderTodayTipStrip() {
+  const phase = currentPhase();
+  const strip = document.getElementById('today-tip-strip');
+  if (!strip) return;
+  if (!phase) { strip.innerHTML = ''; return; }
+  const tips = PARTNER_TIPS[phase];
+  strip.innerHTML = `
+    <div class="today-tip-strip">
+      <div class="tti">💑</div>
+      <div class="ttbody">
+        <div class="ttlabel">For you · today's tip</div>
+        <div class="tttext">${tips.dailyTip}</div>
+        <div class="ttcta">See full guidance →</div>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('overview-date').textContent = fmt(today());
+  initLogForm();
+  renderOverview();
+});
+</script>
+</body>
+</html>
