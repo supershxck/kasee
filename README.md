@@ -1,10 +1,11 @@
 # Kasee
 
-> Personal collection and lifecycle tracker — humidor, assets, and cycles in one UX family.
+Personal collection and lifecycle tracker — humidor, assets, and cycles in one UX family.
 
 | | |
 |---|---|
-| **Status** | WIP — unifying three collection/lifecycle apps under shared patterns |
+| **Status** | instrument |
+| **House** | Workbench |
 | **Stack** | SwiftUI, Next.js, TypeScript |
 
 ## Purpose
@@ -15,7 +16,7 @@ Kasee tracks the things you collect and the rhythms you live by:
 - **Assets** — personal asset and inventory tracking
 - **Cycles** — menstrual/lunar cycle tracker with insights
 
-TheHumidor provides the UX north star; asset-tracker and cycle-tracker share the collection + timeline mental model.
+TheHumidor is the UX north star; asset-tracker and cycle-tracker share the collection + timeline mental model.
 
 ## Packages
 
